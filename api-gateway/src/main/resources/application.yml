@@ -1,0 +1,53 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: false
+          routes:
+            - id: hotel-internal-block
+              uri: no://op
+              order: -100
+              predicates:
+                - Path=/api/rooms/*/confirm-availability,/api/rooms/*/commit,/api/rooms/*/release
+              filters:
+                - SetStatus=404
+
+            - id: hotel-public
+              uri: lb://hotel-service
+              predicates:
+                - Path=/api/hotels/**,/api/rooms/**
+
+            - id: booking-public
+              uri: lb://booking-service
+              predicates:
+                - Path=/api/booking/**,/api/bookings/**,/api/user/**
+
+eureka:
+  instance:
+    prefer-ip-address: false
+    hostname: localhost
+
+management:
+  endpoint:
+    gateway:
+      access: unrestricted
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.cloud.loadbalancer: DEBUG
+    org.springframework.cloud.netflix.eureka: DEBUG
+    reactor.netty.http.client: DEBUG
